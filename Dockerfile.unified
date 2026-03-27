@@ -1,0 +1,49 @@
+# Stage 1: Build the frontend
+FROM node:18-alpine AS frontend-builder
+WORKDIR /app/frontend
+
+# Build argument for Google Client ID
+ARG VITE_GOOGLE_CLIENT_ID
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+
+COPY frontend/package*.json ./
+RUN npm install
+COPY frontend/ .
+RUN npm run build
+
+# Stage 2: Prepare the backend and final image
+FROM python:3.11-slim
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install python dependencies
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy backend code
+COPY backend/ .
+
+# Copy built frontend from Stage 1 to a folder Django can serve
+# This will go into 'dist' folder which we configured in settings.py
+COPY --from=frontend-builder /app/frontend/dist ./dist
+
+# Collect static files (optional but good practice with whitenoise)
+RUN python manage.py collectstatic --noinput
+
+# Environment variables
+ENV PYTHONUNBUFFERED=1
+ENV DEBUG=False
+ENV SECRET_KEY=change-me-in-production
+
+# Port
+EXPOSE 8000
+
+# Script de entrada para migraciones y superusuario
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+CMD ["/app/entrypoint.sh"]

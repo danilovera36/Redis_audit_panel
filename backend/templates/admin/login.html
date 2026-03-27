@@ -1,0 +1,61 @@
+{% extends "admin/login.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div id="content-main">
+    {% if form.errors and not form.non_field_errors %}
+    <p class="errornote">
+        {% if form.errors.items|length == 1 %}{% translate "Please correct the error below." %}{% else %}{% translate
+        "Please correct the errors below." %}{% endif %}
+    </p>
+    {% endif %}
+
+    {% if form.non_field_errors %}
+    {% for error in form.non_field_errors %}
+    <p class="errornote">
+        {{ error }}
+    </p>
+    {% endfor %}
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <p class="errornote">
+        {% blocktranslate trimmed %}
+        You are authenticated as {{ username }}, but are not authorized to
+        access this page. Would you like to login to a different account?
+        {% endblocktranslate %}
+    </p>
+    {% endif %}
+
+    <div style="text-align: center; margin-bottom: 30px; padding-bottom: 25px; border-bottom: 1px solid #eee;">
+        <h2 style="font-weight: 400; color: #666; margin-bottom: 15px;">Acceso vía Single Sign-On</h2>
+        <a href="/api/auth/google/login/?next={{ next|urlencode }}" class="button"
+            style="background-color: #fff; color: #3c4043; border: 1px solid #dadce0; padding: 10px 24px; text-decoration: none; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-weight: 500; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); transition: background-color .3s;">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google logo"
+                style="width: 18px; height: 18px; margin-right: 12px;">
+            Ingresar con SSO / Google
+        </a>
+    </div>
+
+    <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+        <div class="form-row">
+            {{ form.username.errors }}
+            {{ form.username.label_tag }} {{ form.username }}
+        </div>
+        <div class="form-row">
+            {{ form.password.errors }}
+            {{ form.password.label_tag }} {{ form.password }}
+            <input type="hidden" name="next" value="{{ next }}">
+        </div>
+        {% url 'admin_password_reset' as password_reset_url %}
+        {% if password_reset_url %}
+        <div class="password-reset-link">
+            <a href="{{ password_reset_url }}">{% translate 'Forgotten your password or username?' %}</a>
+        </div>
+        {% endif %}
+        <div class="submit-row">
+            <input type="submit" value="{% translate 'Log in' %}">
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+services:
+  panel:
+    build:
+      context: .
+      dockerfile: Dockerfile.unified
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=True
+      - PYTHONUNBUFFERED=1
+      - SECRET_KEY=django-insecure-docker-dev-key
+      - ALLOWED_HOSTS=*
+    depends_on:
+      - redis
+    networks:
+      - app-tier
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - app-tier
+
+networks:
+  app-tier:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1280
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.28.0.0/16
+
